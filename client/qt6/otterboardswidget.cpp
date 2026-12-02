@@ -398,19 +398,36 @@ void OtterBoardsWidget::threadLoaded(const QJsonObject &thread, const QJsonArray
 void OtterBoardsWidget::renderPosts(const QJsonArray &posts)
 {
     QString html;
-    for (const auto &value : posts) {
-        const QJsonObject post = value.toObject();
+    for (qsizetype i = 0; i < posts.size(); ++i) {
+        const QJsonObject post = posts.at(i).toObject();
         const QString name = post.value("display_name").toString(post.value("author").toString()).toHtmlEscaped();
         const QString created = post.value("created_at").toString().toHtmlEscaped();
-        const QString body = post.value("body").toString().toHtmlEscaped().replace("\n", "<br>");
+        const QString body = post.value("body").toString().toHtmlEscaped().replace("\\n", "<br>");
+
+        // Keep each post visually distinct: a shaded metadata header, a white
+        // message body, and a clear divider before the next post.
         html += QStringLiteral(
-            "<section style='border-bottom:1px solid #b7c7dc;padding:8px 2px'>"
-            "<b>%1</b> <small>%2</small><p style='white-space:pre-wrap'>%3</p></section>")
+            "<table width='100%' cellspacing='0' cellpadding='8' "
+            "style='border:1px solid #c7cdd4;border-collapse:collapse'>"
+            "<tr>"
+            "<td bgcolor='#e9edf2' width='55%'><b>%1</b></td>"
+            "<td bgcolor='#e9edf2' align='right'><small>%2</small></td>"
+            "</tr>"
+            "<tr><td bgcolor='#ffffff' colspan='2'>"
+            "<p style='white-space:pre-wrap;margin:4px 0'>%3</p>")
             .arg(name, created, body);
+
         if (m_canModerate) {
             const QString postId = QString::number(qint64(post.value("id").toDouble()));
-            html += QStringLiteral("<p><small><a href='otterlink-post://delete/%1'>Remove this post</a></small></p>").arg(postId);
+            html += QStringLiteral(
+                "<p style='margin:8px 0 2px'><small>"
+                "<a href='otterlink-post://delete/%1'>Remove this post</a>"
+                "</small></p>").arg(postId);
         }
+
+        html += QStringLiteral("</td></tr></table>");
+        if (i + 1 < posts.size())
+            html += QStringLiteral("<hr color='#aeb8c2' size='1'>");
     }
     m_posts->setHtml(html.isEmpty() ? QStringLiteral("<p>No posts.</p>") : html);
 }
