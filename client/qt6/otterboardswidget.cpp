@@ -402,7 +402,7 @@ void OtterBoardsWidget::renderPosts(const QJsonArray &posts)
         const QJsonObject post = posts.at(i).toObject();
         const QString name = post.value("display_name").toString(post.value("author").toString()).toHtmlEscaped();
         const QString created = post.value("created_at").toString().toHtmlEscaped();
-        const QString body = post.value("body").toString().toHtmlEscaped().replace("\\n", "<br>");
+        const QString body = post.value("body").toString().toHtmlEscaped().replace("\n", "<br>");
 
         // Keep each post visually distinct: a shaded metadata header, a white
         // message body, and a clear divider before the next post.
