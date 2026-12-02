@@ -9,6 +9,7 @@
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QStackedWidget>
 #include <QSplitter>
 #include <QTextBrowser>
 #include <QTextEdit>
@@ -48,57 +49,81 @@ OtterBoardsWidget::OtterBoardsWidget(OtterLinkClient *client, QWidget *parent)
     m_boards->setMinimumWidth(155);
     m_boards->setToolTip(QStringLiteral("Boards created by the Otter Link administrators"));
 
-    m_threads = new QListWidget(split);
-    m_threads->setMinimumWidth(230);
-
     auto *right = new QWidget(split);
     auto *rightLayout = new QVBoxLayout(right);
     rightLayout->setContentsMargins(0, 0, 0, 0);
 
-    m_threadHeading = new QLabel(QStringLiteral("Select a thread"), right);
+    auto *boardHeader = new QHBoxLayout;
+    m_boardHeading = new QLabel(QStringLiteral("Select a board"), right);
+    QFont boardFont = m_boardHeading->font();
+    boardFont.setBold(true);
+    boardFont.setPointSize(boardFont.pointSize() + 1);
+    m_boardHeading->setFont(boardFont);
+    boardHeader->addWidget(m_boardHeading, 1);
+
+    m_newThread = new QPushButton(QStringLiteral("New Topic"), right);
+    boardHeader->addWidget(m_newThread);
+    m_backToTopics = new QPushButton(QStringLiteral("← Back to Topics"), right);
+    boardHeader->addWidget(m_backToTopics);
+    rightLayout->addLayout(boardHeader);
+
+    m_rightStack = new QStackedWidget(right);
+    auto *topicsPage = new QWidget(m_rightStack);
+    auto *topicsLayout = new QVBoxLayout(topicsPage);
+    topicsLayout->setContentsMargins(0, 0, 0, 0);
+    m_threads = new QListWidget(topicsPage);
+    m_threads->setMinimumWidth(230);
+    topicsLayout->addWidget(m_threads);
+    m_rightStack->addWidget(topicsPage);
+
+    auto *threadPage = new QWidget(m_rightStack);
+    auto *threadLayout = new QVBoxLayout(threadPage);
+    threadLayout->setContentsMargins(0, 0, 0, 0);
+
+    m_threadHeading = new QLabel(QStringLiteral("Select a topic"), threadPage);
     QFont threadFont = m_threadHeading->font();
     threadFont.setBold(true);
     threadFont.setPointSize(threadFont.pointSize() + 1);
     m_threadHeading->setFont(threadFont);
     m_threadHeading->setWordWrap(true);
     m_threadHeading->setTextFormat(Qt::PlainText);
-    rightLayout->addWidget(m_threadHeading);
+    threadLayout->addWidget(m_threadHeading);
 
-    m_posts = new QTextBrowser(right);
+    m_posts = new QTextBrowser(threadPage);
     m_posts->setOpenLinks(false);
     m_posts->setOpenExternalLinks(false);
     connect(m_posts, &QTextBrowser::anchorClicked, this, &OtterBoardsWidget::postLinkClicked);
-    rightLayout->addWidget(m_posts, 1);
+    threadLayout->addWidget(m_posts, 1);
 
     auto *moderation = new QHBoxLayout;
-    m_newThread = new QPushButton(QStringLiteral("New Thread"), right);
-    m_lockButton = new QPushButton(QStringLiteral("Lock Thread"), right);
-    m_stickyButton = new QPushButton(QStringLiteral("Make Sticky"), right);
-    m_banButton = new QPushButton(QStringLiteral("Ban User"), right);
-    m_unbanButton = new QPushButton(QStringLiteral("Unban User"), right);
-    m_deleteThreadButton = new QPushButton(QStringLiteral("Remove Thread"), right);
-    moderation->addWidget(m_newThread);
+    m_lockButton = new QPushButton(QStringLiteral("Lock Thread"), threadPage);
+    m_stickyButton = new QPushButton(QStringLiteral("Make Sticky"), threadPage);
+    m_banButton = new QPushButton(QStringLiteral("Ban User"), threadPage);
+    m_unbanButton = new QPushButton(QStringLiteral("Unban User"), threadPage);
+    m_deleteThreadButton = new QPushButton(QStringLiteral("Remove Thread"), threadPage);
     moderation->addStretch(1);
     moderation->addWidget(m_lockButton);
     moderation->addWidget(m_stickyButton);
     moderation->addWidget(m_banButton);
     moderation->addWidget(m_unbanButton);
     moderation->addWidget(m_deleteThreadButton);
-    rightLayout->addLayout(moderation);
+    threadLayout->addLayout(moderation);
 
     auto *replyRow = new QHBoxLayout;
-    m_reply = new QTextEdit(right);
+    m_reply = new QTextEdit(threadPage);
     m_reply->setPlaceholderText(QStringLiteral("Write a reply…"));
     m_reply->setMaximumHeight(90);
-    m_replyButton = new QPushButton(QStringLiteral("Reply"), right);
+    m_replyButton = new QPushButton(QStringLiteral("Reply"), threadPage);
     replyRow->addWidget(m_reply, 1);
     replyRow->addWidget(m_replyButton);
-    rightLayout->addLayout(replyRow);
+    threadLayout->addLayout(replyRow);
+    m_rightStack->addWidget(threadPage);
 
     split->addWidget(m_boards);
-    split->addWidget(m_threads);
     split->addWidget(right);
-    split->setStretchFactor(2, 1);
+    split->setStretchFactor(1, 1);
+    split->setSizes({190, 660});
+    rightLayout->addWidget(m_rightStack, 1);
     root->addWidget(split, 1);
 
     m_lockButton->setEnabled(false);
@@ -109,10 +134,16 @@ OtterBoardsWidget::OtterBoardsWidget(OtterLinkClient *client, QWidget *parent)
     m_reply->setEnabled(false);
     m_replyButton->setEnabled(false);
     m_newThread->setEnabled(false);
+    m_backToTopics->hide();
 
     connect(m_boards, &QListWidget::itemClicked, this, &OtterBoardsWidget::boardSelected);
     connect(m_threads, &QListWidget::itemClicked, this, &OtterBoardsWidget::threadSelected);
     connect(m_newThread, &QPushButton::clicked, this, &OtterBoardsWidget::createThread);
+    connect(m_backToTopics, &QPushButton::clicked, this, [this]() {
+        m_rightStack->setCurrentIndex(0);
+        m_backToTopics->hide();
+        m_newThread->setVisible(m_boardId > 0);
+    });
     connect(m_replyButton, &QPushButton::clicked, this, &OtterBoardsWidget::sendReply);
     connect(m_lockButton, &QPushButton::clicked, this, &OtterBoardsWidget::toggleLock);
     connect(m_stickyButton, &QPushButton::clicked, this, &OtterBoardsWidget::toggleSticky);
@@ -264,7 +295,9 @@ void OtterBoardsWidget::boardsLoaded(const QJsonArray &boards)
         m_boardId = 0;
         m_threadId = 0;
         m_threads->clear();
-        m_threadHeading->setText(QStringLiteral("No board selected"));
+        m_boardHeading->setText(QStringLiteral("No board selected"));
+        m_rightStack->setCurrentIndex(0);
+        m_backToTopics->hide();
         m_posts->setHtml(QStringLiteral(
             "<h3>No boards yet</h3><p>An administrator needs to create a board in the web administration panel.</p>"));
         m_newThread->setEnabled(false);
@@ -281,7 +314,10 @@ void OtterBoardsWidget::boardSelected(QListWidgetItem *item)
     m_threadId = 0;
     m_canModerate = false;
     m_threads->clear();
-    m_threadHeading->setText(item->data(Qt::UserRole + 1).toString());
+    m_boardHeading->setText(item->data(Qt::UserRole + 1).toString());
+    m_rightStack->setCurrentIndex(0);
+    m_backToTopics->hide();
+    m_newThread->show();
     m_posts->setHtml(QStringLiteral("<p>Select a thread or start a new conversation.</p>"));
     m_newThread->setEnabled(m_boardId > 0);
     m_reply->clear();
@@ -320,12 +356,17 @@ void OtterBoardsWidget::threadsLoaded(const QJsonObject &board, const QJsonArray
                 }
             }
         }
-        m_threads->setCurrentRow(0);
-        threadSelected(m_threads->item(0));
+        // Keep the topic list visible until the user chooses a thread.
+        m_rightStack->setCurrentIndex(0);
+        m_backToTopics->hide();
+        m_newThread->show();
     } else {
         m_threadId = 0;
         m_canModerate = false;
-        m_threadHeading->setText(board.value("name").toString());
+        m_boardHeading->setText(board.value("name").toString());
+        m_rightStack->setCurrentIndex(0);
+        m_backToTopics->hide();
+        m_newThread->show();
         QString html = QStringLiteral("<h3>%1</h3><p>%2</p>")
             .arg(board.value("name").toString().toHtmlEscaped(),
                  board.value("description").toString().toHtmlEscaped());
@@ -349,6 +390,9 @@ void OtterBoardsWidget::threadSelected(QListWidgetItem *item)
     if (!item)
         return;
     m_threadId = item->data(Qt::UserRole).toLongLong();
+    m_rightStack->setCurrentIndex(1);
+    m_newThread->hide();
+    m_backToTopics->show();
     loadCurrentThread();
 }
 
@@ -372,6 +416,9 @@ void OtterBoardsWidget::threadLoaded(const QJsonObject &thread, const QJsonArray
     if (m_sticky)
         title += QStringLiteral("  📌 Sticky");
     m_threadHeading->setText(title);
+    m_rightStack->setCurrentIndex(1);
+    m_newThread->hide();
+    m_backToTopics->show();
 
     for (int i = 0; i < m_threads->count(); ++i) {
         auto *item = m_threads->item(i);
