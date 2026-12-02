@@ -9,7 +9,6 @@ class QLabel;
 class QListWidget;
 class QListWidgetItem;
 class QPushButton;
-class QStackedWidget;
 class QTextBrowser;
 class QTextEdit;
 class OtterLinkClient;
