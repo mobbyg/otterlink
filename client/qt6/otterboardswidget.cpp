@@ -301,6 +301,7 @@ void OtterBoardsWidget::boardsLoaded(const QJsonArray &boards)
         m_posts->setHtml(QStringLiteral(
             "<h3>No boards yet</h3><p>An administrator needs to create a board in the web administration panel.</p>"));
         m_newThread->setEnabled(false);
+        m_newThread->hide();
         m_reply->setEnabled(false);
         m_replyButton->setEnabled(false);
     }
