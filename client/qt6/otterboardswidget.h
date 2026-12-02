@@ -2,12 +2,14 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QWidget>
+#include <QStackedWidget>
 #include <QUrl>
 
 class QLabel;
 class QListWidget;
 class QListWidgetItem;
 class QPushButton;
+class QStackedWidget;
 class QTextBrowser;
 class QTextEdit;
 class OtterLinkClient;
@@ -40,7 +42,10 @@ private:
     OtterLinkClient *m_client = nullptr;
     QListWidget *m_boards = nullptr;
     QListWidget *m_threads = nullptr;
+    QLabel *m_boardHeading = nullptr;
     QLabel *m_threadHeading = nullptr;
+    QPushButton *m_backToTopics = nullptr;
+    QStackedWidget *m_rightStack = nullptr;
     QTextBrowser *m_posts = nullptr;
     QTextEdit *m_reply = nullptr;
     QPushButton *m_newThread = nullptr;
